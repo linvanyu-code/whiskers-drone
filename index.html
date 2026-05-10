@@ -89,6 +89,19 @@
   .preset { background: var(--card); border: 0.5px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; color: var(--text); }
   .preset:hover { background: var(--card2); }
   .foot { font-size: 11px; color: var(--hint); text-align: center; margin-top: 14px; }
+  .about { max-width: 680px; margin: 32px auto 0; padding: 24px 0 8px; border-top: 0.5px solid var(--border); }
+  .about h2 { font-size: 18px; font-weight: 500; margin: 24px 0 8px; }
+  .about h2:first-child { margin-top: 0; }
+  .about h3 { font-size: 14px; font-weight: 500; margin: 18px 0 4px; color: var(--muted); }
+  .about p { font-size: 14px; line-height: 1.65; margin: 0 0 12px; color: var(--text); }
+  .about p .em { color: var(--text); font-weight: 500; }
+  .about p code, .about .formula-block code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--card2); padding: 1px 5px; border-radius: 3px; }
+  .about .formula-block { background: var(--card2); border-radius: 8px; padding: 12px 14px; margin: 12px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.6; }
+  .about ul { font-size: 14px; line-height: 1.65; padding-left: 20px; margin: 0 0 12px; }
+  .about ul li { margin-bottom: 4px; }
+  .about-toc { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .about-toc a { color: var(--muted); text-decoration: none; border-bottom: 0.5px dotted var(--muted); margin-right: 12px; }
+  .about-toc a:hover { color: var(--text); border-bottom-color: var(--text); }
 </style>
 </head>
 <body>
@@ -160,7 +173,8 @@
   <div class="sub">
     Power needed scales as <span class="formula">P = k · W<sup>1.5</sup></span> &nbsp;·&nbsp;
     Energy stored ∝ battery mass × energy density &nbsp;·&nbsp;
-    Flight time = energy ÷ power
+    Flight time = energy ÷ power &nbsp;·&nbsp;
+    <a href="#about" style="color: var(--muted);">how it works ↓</a>
   </div>
 
   <div class="preset-row">
@@ -283,8 +297,86 @@
   <div class="foot">
     The red dashed line is your max takeoff weight — anything past it, your motors can't lift.
     · Baseline: 1 × 45 g battery on a 137 g drone = 18 min.
-    <div style="margin-top: 8px; font-size: 10px; opacity: 0.7;">Built May 10, 2026</div>
   </div>
+
+  <section class="about" id="about">
+    <div class="about-toc">
+      <a href="#problem">The problem</a>
+      <a href="#model">The model</a>
+      <a href="#sweetspot">Where the sweet spot comes from</a>
+      <a href="#ignored">What we ignored</a>
+    </div>
+
+    <h2 id="problem">The problem</h2>
+    <p>
+      We have a small quadcopter — a DJI-class drone weighing about 92 grams without any battery. We want it to fly as long as possible. The obvious lever is <span class="em">add more batteries</span>. But each battery weighs something, and a heavier drone needs more power to stay aloft. Past some point, every extra battery you bolt on helps less and less. Eventually, the drone is too heavy to even take off.
+    </p>
+    <p>
+      So how many batteries should we use? What if the batteries were lighter? What if a future battery stored twice as much energy per gram? What if we strapped on a bigger motor? This page lets you tug on every one of those knobs and watch the consequences.
+    </p>
+
+    <h2 id="model">The model</h2>
+    <p>
+      We need three rules to predict flight time. Each is a simplification, but together they capture the shape of the tradeoff faithfully.
+    </p>
+
+    <h3>Rule 1 — power needed scales as weight to the 1.5 power</h3>
+    <p>
+      Hovering means the rotors push air down hard enough to hold the drone's weight up. Doing the physics for an ideal rotor in still air gives a clean result: <span class="em">hover power ≈ k · W<sup>1.5</sup></span>, where W is total weight and k depends on rotor size and air density. Double the weight and you don't need 2× the power — you need 2.83×. <span class="em">This is the heart of the whole problem.</span>
+    </p>
+
+    <h3>Rule 2 — energy stored is proportional to battery mass × energy density</h3>
+    <p>
+      A battery cell with twice as much active chemistry stores twice as many joules. Today's drone LiPos sit around 200 Wh/kg; lab-grade solid-state cells are reaching 500. Energy density is its own knob because it captures "what if we had future battery chemistry?" without changing anything mechanical.
+    </p>
+
+    <h3>Rule 3 — flight time = energy ÷ power</h3>
+    <p>
+      Bucket of fuel divided by burn rate. If you've got more energy and you burn it slower, you fly longer.
+    </p>
+
+    <h3>Putting them together</h3>
+    <div class="formula-block">
+      flight_time = (n × battery_mass × density) ÷ k · (body + n × battery_mass + payload)<sup>1.5</sup>
+    </div>
+    <p>
+      We pin <code>k</code> by anchoring to a known data point: the baseline drone (137 g total, 1 × 45 g battery) is observed to fly 18 minutes. Every other prediction scales relative to that.
+    </p>
+
+    <h3>The constraint</h3>
+    <p>
+      The motors have a maximum thrust — for our drone, about 270 g. If total weight exceeds that, the drone simply can't take off. That's the dashed red line on the power-vs-weight chart, and it's why Whiskers gets dizzy when you push past it.
+    </p>
+
+    <h2 id="sweetspot">Where the sweet spot comes from</h2>
+    <p>
+      Plot flight time as you add batteries: it climbs at first (more energy wins), reaches a peak, then falls (the W<sup>1.5</sup> power tax wins). The peak is where adding one more battery costs you more in extra power than it gives you in extra energy.
+    </p>
+    <p>
+      With a little calculus you can find the optimum: <code>n* = 2 × body_weight / battery_mass</code>. For our baseline (92 g body, 45 g batteries), that's about <span class="em">4 batteries</span>.
+    </p>
+    <p>
+      But 4 batteries means 92 + 4×45 = 272 g — over the 270 g motor thrust limit. So the <span class="em">practical</span> sweet spot is 3 batteries, the largest count that still gets off the ground. This is the lesson worth keeping: real-world design is rarely the math optimum. It's the math optimum <span class="em">clipped by</span> whichever constraint binds first.
+    </p>
+
+    <h2 id="ignored">What we ignored</h2>
+    <p>
+      A faithful model is also honest about its lies. We left out:
+    </p>
+    <ul>
+      <li><span class="em">Forward flight.</span> A drone moving forward uses less power than one hovering. Real flight time depends on speed and flight pattern.</li>
+      <li><span class="em">Motor efficiency varies with load.</span> We pretend motors are perfect.</li>
+      <li><span class="em">Voltage sag.</span> As LiPo cells drain they output less voltage, so the same throttle gives less thrust — real flight time is a hair shorter than ideal.</li>
+      <li><span class="em">Wind, payload aerodynamics, climbing</span>, and ground effect near hover.</li>
+    </ul>
+    <p>
+      Good news: the W<sup>1.5</sup> shape and the position of the sweet spot are robust to all of these. Don't trust the absolute minutes for engineering, but trust the trends — and trust where the cliff is.
+    </p>
+
+    <div style="margin-top: 28px; padding-top: 14px; border-top: 0.5px solid var(--border); font-size: 11px; color: var(--hint); text-align: center;">
+      Built with a 10-year-old, May 10, 2026.
+    </div>
+  </section>
 
 </div>
 
